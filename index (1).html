@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metod — файлы</title>
+<style>
+:root{--bg:#f6f8fa;--card:#fff;--ink:#1f2328;--mute:#656d76;--line:#d0d7de;--acc:#0969da}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:860px;margin:auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:8px 0 4px}
+.sub{color:var(--mute);margin:0 0 18px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.head{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.ico{font-size:1.6rem}
+.name{flex:1 1 220px;min-width:0;word-break:break-all;font-weight:600}
+.size{color:var(--mute);font-size:.85rem;font-weight:400;display:block}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button,a.b{font:inherit;font-size:.9rem;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#f6f8fa;color:var(--ink);cursor:pointer;text-decoration:none}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.prev{border-top:1px solid var(--line);background:#000}
+.prev video,.prev img{display:block;width:100%;max-height:75vh;object-fit:contain}
+.prev iframe{display:block;width:100%;height:75vh;border:0;background:#fff}
+.msg{padding:20px;text-align:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>📁 Metod</h1>
+<p class="sub">Нажмите «Смотреть», чтобы открыть файл прямо на этой странице.</p>
+<div id="list"><div class="msg">Загрузка списка файлов…</div></div>
+</main>
+<script>
+const list=document.getElementById('list');
+const host=location.hostname;           // user.github.io
+const user=host.split('.')[0];
+const repo=location.pathname.split('/').filter(Boolean)[0]||'';
+const base=location.origin+'/'+repo+'/';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ext=n=>(n.split('.').pop()||'').toLowerCase();
+const kind=n=>{const e=ext(n);
+  if(['mp4','webm','mov','m4v','ogv'].includes(e))return['🎬','video'];
+  if(['html','htm'].includes(e))return['🌐','page'];
+  if(['png','jpg','jpeg','gif','webp','svg'].includes(e))return['🖼️','image'];
+  if(['mp3','wav','ogg','m4a'].includes(e))return['🎵','audio'];
+  if(e==='pdf')return['📕','pdf'];
+  return['📄','other']};
+const mb=b=>b>=1048576?(b/1048576).toFixed(1)+' МБ':Math.max(1,Math.round(b/1024))+' КБ';
+function preview(box,url,type){
+  if(box.firstChild){box.innerHTML='';return false}
+  if(type==='video')box.innerHTML='<video controls autoplay playsinline src="'+url+'"></video>';
+  else if(type==='image')box.innerHTML='<img src="'+url+'" alt="">';
+  else if(type==='audio')box.innerHTML='<audio controls autoplay src="'+url+'" style="width:100%"></audio>';
+  else box.innerHTML='<iframe src="'+url+'"></iframe>';
+  return true}
+fetch('https://api.github.com/repos/'+user+'/'+repo+'/contents/')
+ .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+ .then(files=>{
+   files=files.filter(f=>f.type==='file'&&f.name.toLowerCase()!=='index.html'&&!f.name.startsWith('.')&&!/^readme/i.test(f.name));
+   if(!files.length){list.innerHTML='<div class="msg">Файлов нет.</div>';return}
+   list.innerHTML='';
+   files.forEach(f=>{
+     const [icon,type]=kind(f.name),url=base+encodeURIComponent(f.name);
+     const d=document.createElement('div');d.className='item';
+     const canView=type!=='other';
+     d.innerHTML='<div class="head"><span class="ico">'+icon+'</span><div class="name">'+esc(f.name)+'<span class="size">'+mb(f.size)+'</span></div><div class="btns">'
+       +(canView?'<button class="p">▶ Смотреть</button>':'')
+       +'<a class="b" href="'+url+'" target="_blank" rel="noopener">Открыть в новой вкладке</a>'
+       +'<a class="b" href="'+url+'" download>Скачать</a></div></div><div class="prev" hidden></div>';
+     const box=d.querySelector('.prev'),b=d.querySelector('button');
+     if(b)b.onclick=()=>{const on=preview(box,url,type);box.hidden=!on;b.textContent=on?'✕ Закрыть':'▶ Смотреть'};
+     list.appendChild(d)});
+ })
+ .catch(()=>{list.innerHTML='<div class="msg">Не удалось получить список файлов. Обновите страницу позже.</div>'});
+</script>
+</body>
+</html>
